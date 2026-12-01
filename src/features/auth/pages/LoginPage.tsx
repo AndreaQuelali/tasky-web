@@ -1,42 +1,48 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Check } from 'lucide-react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
 import { Button } from '@/shared/ui/Button'
 import { TextField } from '@/shared/ui/TextField'
+import { AuthShell, FormError } from '../components/AuthShell'
+import { useSession } from '../sessionContext'
+import { apiMessage, emailSchema } from '../validation'
 
 const loginSchema = z.object({
-  email: z.email('Ingresa un correo válido'),
-  password: z.string().min(8, 'Mínimo 8 caracteres'),
+  email: emailSchema,
+  password: z.string().min(1, 'Ingresa tu contraseña'),
 })
 
 type LoginValues = z.infer<typeof loginSchema>
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const { login } = useSession()
+  const [formError, setFormError] = useState<string>()
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) })
 
-  // TODO: conectar con POST /auth/login de tasky-api.
-  const onSubmit = handleSubmit(async () => {
-    await navigate('/')
+  const onSubmit = handleSubmit(async ({ email, password }) => {
+    setFormError(undefined)
+    try {
+      await login(email, password)
+      const from = (location.state as { from?: string } | null)?.from
+      await navigate(from ?? '/', { replace: true })
+    } catch (error) {
+      setFormError(apiMessage(error))
+    }
   })
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-8 bg-sidebar px-6 py-12">
-      <div className="flex flex-col items-center gap-3.5">
-        <span className="grid size-11 place-items-center rounded-xl bg-accent">
-          <Check className="size-6 text-accent-fg" strokeWidth={3} aria-hidden />
-        </span>
-        <span className="text-[13px] font-semibold tracking-[0.14em] text-fg-muted">TASKY</span>
-      </div>
-
-      <form onSubmit={onSubmit} noValidate className="flex w-full max-w-[340px] flex-col gap-4">
+    <AuthShell>
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <h1 className="text-center text-[22px] font-semibold tracking-tight">Inicia sesión en TASKY</h1>
+        <FormError message={formError} />
         <TextField
           label="Correo electrónico"
           type="email"
@@ -45,18 +51,29 @@ export function LoginPage() {
           error={errors.email?.message}
           {...register('email')}
         />
-        <TextField
-          label="Contraseña"
-          type="password"
-          autoComplete="current-password"
-          placeholder="••••••••"
-          error={errors.password?.message}
-          {...register('password')}
-        />
+        <div className="flex flex-col gap-1.5">
+          <TextField
+            label="Contraseña"
+            type="password"
+            autoComplete="current-password"
+            placeholder="••••••••"
+            error={errors.password?.message}
+            {...register('password')}
+          />
+          <Link to="/forgot-password" className="self-end text-xs text-accent hover:underline">
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </div>
         <Button type="submit" disabled={isSubmitting}>
           Continuar
         </Button>
+        <p className="text-center text-[13px] text-fg-muted">
+          ¿No tienes cuenta?{' '}
+          <Link to="/register" className="font-medium text-accent hover:underline">
+            Crear cuenta
+          </Link>
+        </p>
       </form>
-    </div>
+    </AuthShell>
   )
 }

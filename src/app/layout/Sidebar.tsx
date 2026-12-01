@@ -1,5 +1,6 @@
 import { FolderKanban, LayoutDashboard, LogOut, Plus, Search, Users } from 'lucide-react'
 import { NavLink } from 'react-router'
+import { useSession } from '@/features/auth/sessionContext'
 import { cn } from '@/shared/lib/cn'
 
 const nav = [
@@ -19,6 +20,8 @@ const itemClass =
   'flex h-8 items-center gap-2.5 rounded-md px-2 font-medium text-fg-muted transition hover:bg-surface hover:text-fg'
 
 export function Sidebar() {
+  const { logout } = useSession()
+
   return (
     <aside className="flex w-[232px] shrink-0 flex-col gap-3.5 border-r border-line bg-sidebar p-3">
       <div className="flex items-center justify-between gap-2">
@@ -74,10 +77,14 @@ export function Sidebar() {
         ))}
       </div>
 
-      <NavLink to="/login" className={cn(itemClass, 'mt-auto')}>
+      <button
+        type="button"
+        onClick={() => void logout()}
+        className={cn(itemClass, 'mt-auto w-full cursor-pointer text-left')}
+      >
         <LogOut className="size-4" aria-hidden />
         Cerrar sesión
-      </NavLink>
+      </button>
     </aside>
   )
 }
